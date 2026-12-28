@@ -1,0 +1,93 @@
+{# Reusable side-by-side AI match comparison card #}
+{% set lost = m.lost_item %}
+{% set found = m.found_item %}
+{% set show_contacts = is_admin or (m.status in ['APPROVED', 'HANDOVER_COMPLETED']) %}
+{% set show_clue = is_admin or (current_user and lost.user_id == current_user.id) %}
+
+<div class="card">
+  <div class="item-title-row" style="margin-bottom:0.85rem;">
+    <h3 style="margin:0;font-size:1.18rem;">Match #{{ m.id }}</h3>
+    <span class="badge {% if m.overall_score >= 0.75 %}badge-green{% elif m.overall_score >= 0.55 %}badge-blue{% else %}badge-amber{% endif %}">
+      {{ m.overall_score|pct }} Similarity
+    </span>
+    <span class="badge {{ status_badge_class(m.status) }}">{{ status_label(m.status) }}</span>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <h4 style="color:#be123c;margin-bottom:0.5rem;">🔴 Lost Report #{{ lost.id }}</h4>
+      {% if lost.image_path %}
+        <img class="match-img" src="/{{ lost.image_path }}" alt="{{ lost.item_name }}">
+      {% else %}
+        <div class="item-thumb-placeholder" style="max-width:220px;margin-bottom:0.6rem;">📷 No image</div>
+      {% endif %}
+      <div><strong>{{ lost.item_name }}</strong> ({{ lost.category }})</div>
+      <div class="meta-line">Brand: {{ lost.brand or 'N/A' }} • Colour: {{ lost.colour or 'N/A' }}</div>
+      <div class="meta-line">📍 {{ lost.lost_location }} • 📅 {{ lost.lost_date }}</div>
+      <p style="font-size:0.9rem;margin:0.45rem 0;">{{ lost.description }}</p>
+      {% if show_clue and lost.secret_verification_clue %}
+        <div class="clue-box">🔒 <strong>Owner Secret Clue:</strong> {{ lost.secret_verification_clue }}</div>
+      {% endif %}
+      {% if show_contacts and lost.owner_email %}
+        <div class="meta-line" style="margin-top:0.45rem;">👤 <strong>{{ lost.owner_name }}</strong> • {{ lost.owner_email }} • {{ lost.owner_phone or 'N/A' }}</div>
+      {% endif %}
+    </div>
+
+    <div>
+      <h4 style="color:#0f766e;margin-bottom:0.5rem;">🟢 Found Report #{{ found.id }}</h4>
+      {% if found.image_path %}
+        <img class="match-img" src="/{{ found.image_path }}" alt="{{ found.item_name }}">
+      {% else %}
+        <div class="item-thumb-placeholder" style="max-width:220px;margin-bottom:0.6rem;">📷 No image</div>
+      {% endif %}
+      <div><strong>{{ found.item_name }}</strong> ({{ found.category }})</div>
+      <div class="meta-line">Brand: {{ found.brand or 'N/A' }} • Colour: {{ found.colour or 'N/A' }}</div>
+      <div class="meta-line">📍 {{ found.found_location }} • 📅 {{ found.found_date }}</div>
+      <p style="font-size:0.9rem;margin:0.45rem 0;">{{ found.description }}</p>
+      <div class="meta-line">🛡️ Custody: <strong>{{ found.current_custody }}</strong></div>
+      {% if show_contacts and found.finder_email %}
+        <div class="meta-line" style="margin-top:0.45rem;">👤 <strong>{{ found.finder_name }}</strong> • {{ found.finder_email }} • {{ found.finder_phone or 'N/A' }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <hr style="border:none;border-top:1px solid #e2e8f0;margin:1rem 0;">
+
+  <div class="grid-4" style="margin-bottom:0.9rem;">
+    <div><div class="kpi-label">Overall</div><strong style="font-size:1.25rem;">{{ m.overall_score|pct }}</strong></div>
+    <div><div class="kpi-label">Text (TF-IDF)</div><strong style="font-size:1.25rem;">{{ m.text_score|pct }}</strong></div>
+    <div><div class="kpi-label">Image Sim</div><strong style="font-size:1.25rem;">{{ m.image_score|pct }}</strong></div>
+    <div><div class="kpi-label">Image Method</div><strong style="font-size:0.92rem;">{{ m.image_method.replace('_', ' ')|title }}</strong></div>
+  </div>
+
+  <div class="grid-6">
+    {% for label, val in [
+      ('Category', m.category_score),
+      ('Name/Brand', m.name_brand_score),
+      ('Description', m.description_score),
+      ('Colour', m.colour_score),
+      ('Location', m.location_score),
+      ('Date', m.date_score)
+    ] %}
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:0.75rem;font-weight:700;color:#475569;">
+        <span>{{ label }}</span><span>{{ val|pct }}</span>
+      </div>
+      <div class="progress"><div class="progress-fill" style="width:{{ (val * 100)|round }}%;"></div></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div style="margin-top:0.9rem;">
+    <strong style="font-size:0.9rem;">Matching Reasons</strong>
+    <ul class="clean-list">
+      {% for r in m.match_reasons %}
+      <li>{{ r }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="disclaimer-box">⚠️ {{ ownership_disclaimer }}</div>
+</div>
+{% if false %}{% endif %}
+

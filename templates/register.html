@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Student Registration{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📝 Student Registration</h1>
+  <p>Create your campus account to report lost or found items and track verified returns.</p>
+</div>
+
+<div class="grid-form-split">
+  <div class="card">
+    <form method="POST" action="{{ url_for('register') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="full_name">Full Name *</label>
+        <input class="input" id="full_name" name="full_name" required
+               value="{{ form_data.get('full_name', '') }}" placeholder="e.g., Aarav Sharma">
+      </div>
+
+      <div class="form-group">
+        <label for="email">Campus Email *</label>
+        <input class="input" id="email" name="email" type="email" required
+               value="{{ form_data.get('email', '') }}" placeholder="student@campus.edu">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="student_id">Student ID / Roll No.</label>
+          <input class="input" id="student_id" name="student_id"
+                 value="{{ form_data.get('student_id', '') }}" placeholder="e.g., CS202401">
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input class="input" id="phone" name="phone"
+                 value="{{ form_data.get('phone', '') }}" placeholder="+91-9876543210">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="department">Department</label>
+        <select id="department" name="department">
+          {% for d in departments %}
+          <option value="{{ d }}" {% if form_data.get('department') == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="password">Password *</label>
+          <div class="password-wrap">
+            <input class="input" id="password" name="password" type="password" required minlength="8"
+                   data-password-strength="regPwMeter">
+            <button type="button" class="pw-toggle" data-toggle-password="password">Show</button>
+          </div>
+          <div class="pw-meter" id="regPwMeter">
+            <div class="pw-meter-bar"><div class="pw-meter-fill"></div></div>
+            <div class="pw-meter-text"></div>
+          </div>
+          <div class="help-text">Min 8 characters with letters &amp; numbers.</div>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm Password *</label>
+          <div class="password-wrap">
+            <input class="input" id="confirm_password" name="confirm_password" type="password" required minlength="8">
+            <button type="button" class="pw-toggle" data-toggle-password="confirm_password">Show</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Create Student Account</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="color:#1e3a8a;">Security Guarantees</h3>
+    <ul class="clean-list">
+      <li>Passwords are protected with salted <strong>bcrypt</strong> hashing.</li>
+      <li>CSRF token protection on every form submission.</li>
+      <li>Phone &amp; email stay <strong>private</strong> until an Admin approves a match.</li>
+      <li>All registered accounts receive the <strong>STUDENT</strong> role automatically.</li>
+    </ul>
+    <hr style="border:none;border-top:1px solid #e2e8f0;margin:1rem 0;">
+    <a class="btn btn-outline btn-block" href="{{ url_for('login') }}">Already registered? Sign In</a>
+  </div>
+</div>
+{% endblock %}
+

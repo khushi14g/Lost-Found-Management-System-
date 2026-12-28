@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Item Return Confirmation{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🤝 Item Return Confirmation</h1>
+  <p>Verify the student's college ID and 6-character handover code before marking both reports RETURNED.</p>
+</div>
+
+<nav class="tabs">
+  <a class="tab-link {% if tab == 'pending' %}active{% endif %}" href="{{ url_for('item_return', tab='pending') }}">⏳ Ready for Handover ({{ approved|length }})</a>
+  <a class="tab-link {% if tab == 'done' %}active{% endif %}" href="{{ url_for('item_return', tab='done') }}">✅ Completed Handovers ({{ completed|length }})</a>
+</nav>
+
+{% if tab == 'pending' %}
+  {% if not approved %}
+  <div class="card empty-state"><p>No approved matches are awaiting handover right now.</p></div>
+  {% else %}
+    {% for item in approved %}
+    <div class="card">
+      <h3>Match #{{ item.match_id }} — {{ item.lost_item_name }}</h3>
+      <div class="grid-3" style="align-items:center;margin-bottom:1rem;">
+        <div>
+          {% if item.lost_image_path %}<img class="item-thumb" src="/{{ item.lost_image_path }}" alt="Lost">{% else %}<div class="item-thumb-placeholder">📷 Lost</div>{% endif %}
+        </div>
+        <div>
+          {% if item.found_image_path %}<img class="item-thumb" src="/{{ item.found_image_path }}" alt="Found">{% else %}<div class="item-thumb-placeholder">📷 Found</div>{% endif %}
+        </div>
+        <div>
+          <div class="meta-line"><strong>Owner:</strong> {{ item.lost_owner_name }} ({{ item.lost_owner_email }})</div>
+          <div class="meta-line"><strong>Finder:</strong> {{ item.finder_name }} ({{ item.finder_email }})</div>
+          <div class="meta-line"><strong>Location:</strong> {{ item.handover_location }}</div>
+          <div class="meta-line">
+            <strong>Scheduled Pickup:</strong>
+            {% if item.scheduled_date %}{{ item.scheduled_date }}{% else %}Not set{% endif %}
+            {% if item.scheduled_time_slot %} • {{ item.scheduled_time_slot }}{% endif %}
+            <span class="badge {% if item.schedule_status == 'CONFIRMED' %}badge-green{% elif item.schedule_status == 'RESCHEDULE_REQUESTED' %}badge-red{% else %}badge-amber{% endif %}">
+              {{ item.schedule_status.replace('_', ' ')|title }}
+            </span>
+          </div>
+          <div class="meta-line">
+            Owner: <strong>{{ item.owner_availability }}</strong> • Finder: <strong>{{ item.finder_availability }}</strong>
+          </div>
+          <div class="meta-line" style="margin-top:0.5rem;">Expected Code (Admin Ref): <span class="code-chip">{{ item.handover_code }}</span></div>
+        </div>
+      </div>
+
+      {% if item.reschedule_note %}
+      <div class="alert alert-warning" style="display:block;">
+        <strong>Reschedule / Timing Note:</strong> {{ item.reschedule_note }}
+      </div>
+      {% endif %}
+
+      <details class="expander" {% if item.schedule_status == 'RESCHEDULE_REQUESTED' or not item.scheduled_date %}open{% endif %}>
+        <summary>🗓️ Set / Reschedule Pickup Date &amp; Time (Notifies Both Students)</summary>
+        <form method="POST" action="{{ url_for('update_handover_schedule', match_id=item.match_id) }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <div class="grid-3">
+            <div class="form-group">
+              <label>New Pickup Date *</label>
+              <input class="input" type="date" name="scheduled_date" required
+                     min="{{ today_iso }}" value="{{ item.scheduled_date.isoformat() if item.scheduled_date else today_iso }}">
+            </div>
+            <div class="form-group">
+              <label>New Time Slot *</label>
+              <input class="input" name="scheduled_time_slot" required
+                     value="{{ item.scheduled_time_slot or '02:00 PM - 03:00 PM' }}"
+                     placeholder="e.g., 02:00 PM - 03:00 PM">
+            </div>
+            <div class="form-group">
+              <label>Location</label>
+              <input class="input" name="handover_location" value="{{ item.handover_location }}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Message / Note for Both Students (Optional)</label>
+            <input class="input" name="schedule_note" placeholder="e.g., Updated timing as requested. Please bring your college ID.">
+          </div>
+          <button type="submit" class="btn btn-teal btn-sm">Update Timing &amp; Notify Both Students</button>
+        </form>
+      </details>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:1rem 0;">
+
+      <form method="POST" action="{{ url_for('confirm_handover', match_id=item.match_id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Enter Student's Handover Code *</label>
+            <input class="input" name="handover_code" required placeholder="e.g., AB12CD" style="text-transform:uppercase;">
+          </div>
+          <div class="form-group">
+            <label>Final Handover Location</label>
+            <input class="input" name="handover_location" value="{{ item.handover_location }}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Confirmation Notes</label>
+          <input class="input" name="handover_notes" placeholder="e.g., College ID verified and item handed over intact.">
+        </div>
+        <button type="submit" class="btn btn-success btn-block">✅ Confirm Item Returned</button>
+      </form>
+    </div>
+    {% endfor %}
+  {% endif %}
+{% else %}
+  {% if not completed %}
+  <div class="card empty-state"><p>No completed handovers recorded yet.</p></div>
+  {% else %}
+    {% for r in completed %}
+    <div class="card" style="border-left:4px solid #059669;">
+      <div class="item-title-row">
+        <strong>Match #{{ r.match_id }} — {{ r.lost_item_name }}</strong>
+        <span class="badge badge-green">RETURNED</span>
+        <span class="meta-line">{{ r.handed_over_at|fmt_dt }}</span>
+      </div>
+      <div class="meta-line">Owner: {{ r.owner_name }} • Finder: {{ r.finder_name }} • Location: {{ r.handover_location }} • Confirmed by: {{ r.confirmed_by }}</div>
+      {% if r.handover_notes %}<p style="margin:0.4rem 0 0 0;font-size:0.9rem;">{{ r.handover_notes }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  {% endif %}
+{% endif %}
+{% endblock %}
+

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}About Project{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>ℹ️ About This Project</h1>
+  <p>Smart Campus Lost &amp; Found Management System Using AI/ML (Flask Web Application)</p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Technology Stack</h3>
+    <ul class="clean-list">
+      <li><strong>Web Framework:</strong> Python + Flask (Jinja2 templates, CSRF protection, PRG pattern)</li>
+      <li><strong>Database:</strong> MySQL + SQLAlchemy ORM (with local SQLite dev fallback)</li>
+      <li><strong>NLP Matching:</strong> Scikit-learn TF-IDF (word + char n-grams) + Cosine Similarity</li>
+      <li><strong>Image Matching:</strong> Pretrained MobileNetV2 loader with real OpenCV visual-embedding fallback</li>
+      <li><strong>Security:</strong> Salted bcrypt hashing, idle timeout, RBAC, Pillow upload re-encoding</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3>Weighted Text Matching Formula</h3>
+    <ul class="clean-list">
+      {% for key, weight in weights.items() %}
+      <li><strong>{{ key.replace('_', ' ')|title }}:</strong> {{ (weight * 100)|round|int }}%</li>
+      {% endfor %}
+    </ul>
+    <p class="meta-line" style="margin-top:0.65rem;">
+      When both reports include photos, overall score blends <strong>{{ ((1 - image_blend_weight) * 100)|round|int }}% text</strong>
+      + <strong>{{ (image_blend_weight * 100)|round|int }}% image similarity</strong>.
+    </p>
+  </div>
+</div>
+
+<div class="alert alert-info" style="display:block;">
+  <strong>Database Backend:</strong> {{ db_info.backend }} — <em>{{ db_info.note }}</em><br>
+  <strong>Image Similarity Engine:</strong> {{ img_info.label }}<br>
+  <strong>MobileNetV2 Active:</strong> {{ 'YES — Active' if img_info.mobilenet_active else 'NO — Pretrained Weights Not Cached Locally' }}<br>
+  <em>{{ img_info.detail }}</em>
+</div>
+
+<div class="card">
+  <h3>7 Relational Database Tables</h3>
+  <ol class="clean-list">
+    <li><code>users</code> — Students &amp; Admins with bcrypt password hashes and role flags.</li>
+    <li><code>lost_items</code> — Lost item reports including private <code>secret_verification_clue</code>.</li>
+    <li><code>found_items</code> — Found item reports with custody location tracking.</li>
+    <li><code>potential_matches</code> — Real AI/ML scores, feature breakdown, and match reasons.</li>
+    <li><code>notifications</code> — Persistent in-app Student &amp; Admin notifications.</li>
+    <li><code>verification_records</code> — Audit log of Admin decisions &amp; Student responses.</li>
+    <li><code>handover_records</code> — 6-character handover code and final return confirmation log.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Switching from SQLite Fallback to MySQL</h3>
+  <pre class="code-block">pip install pymysql cryptography
+copy .env.example .env
+# Edit .env with your real DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+python flask_app.py</pre>
+</div>
+{% endblock %}
+

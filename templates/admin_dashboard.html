@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📊 Admin Dashboard</h1>
+  <p>Campus-wide analytics, Lost &amp; Found report oversight, and user management.</p>
+</div>
+
+<div class="grid-5">
+  <div class="kpi-card">
+    <div class="kpi-label">Lost Reports</div>
+    <div class="kpi-value">{{ data.total_lost }}</div>
+    <div class="kpi-sub">Total logged</div>
+  </div>
+  <div class="kpi-card teal">
+    <div class="kpi-label">Found Reports</div>
+    <div class="kpi-value">{{ data.total_found }}</div>
+    <div class="kpi-sub">Total logged</div>
+  </div>
+  <div class="kpi-card amber">
+    <div class="kpi-label">Pending Matches</div>
+    <div class="kpi-value">{{ data.pending_matches }}</div>
+    <div class="kpi-sub">Awaiting review</div>
+  </div>
+  <div class="kpi-card emerald">
+    <div class="kpi-label">Returned</div>
+    <div class="kpi-value">{{ data.returned }}</div>
+    <div class="kpi-sub">{{ data.recovery_rate }}% recovery</div>
+  </div>
+  <div class="kpi-card rose">
+    <div class="kpi-label">Students</div>
+    <div class="kpi-value">{{ data.total_students }}</div>
+    <div class="kpi-sub">Registered users</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:1rem;">
+  <a class="btn btn-primary" href="{{ url_for('admin_verification') }}">🛡️ Open Verification Panel</a>
+  <a class="btn btn-teal" href="{{ url_for('item_return') }}">🤝 Open Item Return Confirmation</a>
+</div>
+
+<nav class="tabs">
+  <a class="tab-link {% if tab == 'analytics' %}active{% endif %}" href="{{ url_for('admin_dashboard', tab='analytics') }}">📈 Analytics</a>
+  <a class="tab-link {% if tab == 'lost' %}active{% endif %}" href="{{ url_for('admin_dashboard', tab='lost') }}">🔴 All Lost Reports ({{ all_lost|length }})</a>
+  <a class="tab-link {% if tab == 'found' %}active{% endif %}" href="{{ url_for('admin_dashboard', tab='found') }}">🟢 All Found Reports ({{ all_found|length }})</a>
+  <a class="tab-link {% if tab == 'users' %}active{% endif %}" href="{{ url_for('admin_dashboard', tab='users') }}">👥 Manage Users ({{ users|length }})</a>
+</nav>
+
+{% if tab == 'analytics' %}
+<div class="grid-2">
+  <div class="card">
+    <h3>Reports by Category</h3>
+    <div class="meta-line" style="margin-bottom:0.8rem;">Indigo = Lost &nbsp;|&nbsp; Teal = Found</div>
+    {% if cat_rows %}
+      {% for row in cat_rows %}
+      <div class="chart-row">
+        <div class="chart-row-head"><span>{{ row.name }}</span><span>{{ row.lost }} Lost / {{ row.found }} Found</span></div>
+        <div class="progress"><div class="progress-fill" style="width:{{ row.lost_pct }}%;"></div></div>
+        <div class="progress"><div class="progress-fill teal" style="width:{{ row.found_pct }}%;"></div></div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta-line">No category data yet.</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Match Verification Status</h3>
+      {% if match_rows %}
+        {% for row in match_rows %}
+        <div class="chart-row">
+          <div class="chart-row-head"><span>{{ status_label(row.name) }}</span><span>{{ row.count }}</span></div>
+          <div class="progress"><div class="progress-fill amber" style="width:{{ row.pct }}%;"></div></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="meta-line">No match records yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Lost Report Hotspots</h3>
+      {% if loc_rows %}
+        {% for row in loc_rows %}
+        <div class="chart-row">
+          <div class="chart-row-head"><span>{{ row.name }}</span><span>{{ row.count }}</span></div>
+          <div class="progress"><div class="progress-fill" style="width:{{ row.pct }}%;"></div></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="meta-line">No location data yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% elif tab == 'lost' %}
+<div class="card">
+  <form method="GET" action="{{ url_for('admin_dashboard') }}" class="filter-bar">
+    <input type="hidden" name="tab" value="lost">
+    <div class="form-group" style="margin:0;"><label>Search</label><input class="input" name="search" value="{{ filters.search }}"></div>
+    <div class="form-group" style="margin:0;"><label>Category</label>
+      <select name="category"><option value="ALL">All</option>{% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    </div>
+    <div class="form-group" style="margin:0;"><label>Status</label>
+      <select name="status"><option value="ALL">All</option>{% for s in lost_statuses %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ status_label(s) }}</option>{% endfor %}</select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+{% for item in all_lost %}
+<div class="card">
+  <div class="item-card">
+    <div>
+      {% if item.image_path %}<img class="item-thumb" src="/{{ item.image_path }}" alt="{{ item.item_name }}">{% else %}<div class="item-thumb-placeholder">📷 No image</div>{% endif %}
+    </div>
+    <div>
+      <div class="item-title-row">
+        <h3 class="item-title">#{{ item.id }} — {{ item.item_name }}</h3>
+        <span class="badge {{ status_badge_class(item.status) }}">{{ status_label(item.status) }}</span>
+      </div>
+      <div class="meta-line">{{ item.category }} • Brand: {{ item.brand or 'N/A' }} • Colour: {{ item.colour or 'N/A' }}</div>
+      <p style="margin:0.45rem 0;">{{ item.description }}</p>
+      <div class="meta-line">📍 {{ item.lost_location }} • 📅 {{ item.lost_date }} • 👤 {{ item.owner_name }} ({{ item.owner_email }})</div>
+      {% if item.secret_verification_clue %}<div class="clue-box">🔒 <strong>Secret Clue:</strong> {{ item.secret_verification_clue }}</div>{% endif %}
+      {% if item.status not in ['RETURNED', 'CLOSED'] %}
+      <form method="POST" action="{{ url_for('close_lost', item_id=item.id) }}" style="margin-top:0.65rem;">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline btn-sm">Close Lost Report</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% elif tab == 'found' %}
+<div class="card">
+  <form method="GET" action="{{ url_for('admin_dashboard') }}" class="filter-bar">
+    <input type="hidden" name="tab" value="found">
+    <div class="form-group" style="margin:0;"><label>Search</label><input class="input" name="search" value="{{ filters.search }}"></div>
+    <div class="form-group" style="margin:0;"><label>Category</label>
+      <select name="category"><option value="ALL">All</option>{% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    </div>
+    <div class="form-group" style="margin:0;"><label>Status</label>
+      <select name="status"><option value="ALL">All</option>{% for s in found_statuses %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ status_label(s) }}</option>{% endfor %}</select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+{% for item in all_found %}
+<div class="card">
+  <div class="item-card">
+    <div>
+      {% if item.image_path %}<img class="item-thumb" src="/{{ item.image_path }}" alt="{{ item.item_name }}">{% else %}<div class="item-thumb-placeholder">📷 No image</div>{% endif %}
+    </div>
+    <div>
+      <div class="item-title-row">
+        <h3 class="item-title">#{{ item.id }} — {{ item.item_name }}</h3>
+        <span class="badge {{ status_badge_class(item.status) }}">{{ status_label(item.status) }}</span>
+      </div>
+      <div class="meta-line">{{ item.category }} • Brand: {{ item.brand or 'N/A' }} • Colour: {{ item.colour or 'N/A' }}</div>
+      <p style="margin:0.45rem 0;">{{ item.description }}</p>
+      <div class="meta-line">📍 {{ item.found_location }} • 📅 {{ item.found_date }} • 🛡️ {{ item.current_custody }}</div>
+      <div class="meta-line">👤 Finder: {{ item.finder_name }} ({{ item.finder_email }})</div>
+      {% if item.status not in ['RETURNED', 'CLOSED'] %}
+      <form method="POST" action="{{ url_for('close_found', item_id=item.id) }}" style="margin-top:0.65rem;">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline btn-sm">Close Found Report</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="card">
+  <form method="GET" action="{{ url_for('admin_dashboard') }}" style="display:flex;gap:0.7rem;align-items:end;flex-wrap:wrap;">
+    <input type="hidden" name="tab" value="users">
+    <div class="form-group" style="margin:0;flex:2;min-width:200px;"><label>Search Users</label><input class="input" name="u_search" value="{{ filters.u_search }}" placeholder="Name, email, student ID..."></div>
+    <div class="form-group" style="margin:0;flex:1;min-width:140px;"><label>Role</label>
+      <select name="u_role">
+        <option value="ALL">All</option>
+        <option value="STUDENT" {% if filters.u_role == 'STUDENT' %}selected{% endif %}>Student</option>
+        <option value="ADMIN" {% if filters.u_role == 'ADMIN' %}selected{% endif %}>Admin</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+{% for u in users %}
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+  <div>
+    <div class="item-title-row">
+      <strong>{{ u.full_name }}</strong>
+      <span class="badge {{ 'badge-purple' if u.role == 'ADMIN' else 'badge-teal' }}">{{ u.role }}</span>
+      <span class="badge {{ 'badge-green' if u.is_active else 'badge-red' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span>
+    </div>
+    <div class="meta-line">{{ u.email }} • ID: {{ u.student_id or 'N/A' }} • Dept: {{ u.department or 'N/A' }} • Lost: {{ u.lost_reports_count }} • Found: {{ u.found_reports_count }}</div>
+  </div>
+  {% if u.id != current_user.id %}
+  <form method="POST" action="{{ url_for('toggle_user', user_id=u.id) }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="is_active" value="{{ '0' if u.is_active else '1' }}">
+    <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-success' }}">
+      {{ 'Deactivate' if u.is_active else 'Activate' }}
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
+

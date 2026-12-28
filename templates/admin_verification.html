@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Admin Verification Panel{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🛡️ Admin Verification Panel</h1>
+  <p>Review AI-suggested matches, verify private ownership clues, and approve, request info, or reject.</p>
+</div>
+
+<div class="card">
+  <form method="GET" action="{{ url_for('admin_verification') }}" style="display:flex;gap:0.75rem;align-items:end;flex-wrap:wrap;">
+    <div class="form-group" style="margin:0;min-width:220px;">
+      <label>Show matches with status</label>
+      <select name="status">
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ status_label(st) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+
+{% if not matches %}
+<div class="card empty-state">
+  <p>No matches currently in status <strong>{{ status_label(status_filter) }}</strong>.</p>
+</div>
+{% else %}
+  {% set is_admin = true %}
+  {% for m in matches %}
+    {% include "_match_card.html" %}
+
+    {% set hist = histories.get(m.id, []) %}
+    {% if hist %}
+    <div class="card" style="margin-top:-0.5rem;">
+      <details class="expander" style="margin:0;border:none;padding:0;background:transparent;">
+        <summary>📜 Audit Trail — Match #{{ m.id }} ({{ hist|length }} entries)</summary>
+        <ul class="clean-list">
+          {% for h in hist %}
+          <li><strong>{{ h.created_at|fmt_dt }} [{{ h.decision }}]</strong> ({{ h.actor_role }}: {{ h.actor_name }}): {{ h.notes }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    </div>
+    {% endif %}
+
+    {% if m.status in ['PENDING', 'NEEDS_MORE_INFO', 'REJECTED'] %}
+    <div class="card" style="margin-top:-0.5rem;border-left:4px solid #1e3a8a;">
+      <h4>⚖️ Verification Action — Match #{{ m.id }}</h4>
+      <form method="POST">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label>Admin Review Notes / Verification Question</label>
+          <textarea name="notes" placeholder="For approval/rejection: reason. For Request More Info: write a specific ownership question for the student."></textarea>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>Handover Location (used if Approved)</label>
+            <select name="handover_location">
+              {% for loc in locations %}
+              <option value="{{ loc }}">{{ loc }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Pickup Date (for students)</label>
+            <input class="input" type="date" name="scheduled_date" min="{{ today_iso }}" value="{{ today_iso }}">
+          </div>
+          <div class="form-group">
+            <label>Pickup Time Slot</label>
+            <select name="scheduled_time_slot">
+              <option value="10:00 AM - 11:00 AM">10:00 AM - 11:00 AM</option>
+              <option value="11:30 AM - 12:30 PM">11:30 AM - 12:30 PM</option>
+              <option value="02:00 PM - 03:00 PM">02:00 PM - 03:00 PM</option>
+              <option value="03:30 PM - 04:30 PM">03:30 PM - 04:30 PM</option>
+              <option value="04:30 PM - 05:30 PM">04:30 PM - 05:30 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <button type="submit" class="btn btn-success" formaction="{{ url_for('verify_approve', match_id=m.id) }}">✅ Approve Match</button>
+          <button type="submit" class="btn btn-warning" formaction="{{ url_for('verify_request_info', match_id=m.id) }}">❓ Request More Info</button>
+          <button type="submit" class="btn btn-danger" formaction="{{ url_for('verify_reject', match_id=m.id) }}">❌ Reject Match</button>
+        </div>
+      </form>
+    </div>
+    {% elif m.status == 'APPROVED' and m.handover %}
+    <div class="alert alert-success" style="margin-top:-0.5rem;">
+      <span>Approved for handover at <strong>{{ m.handover.handover_location }}</strong> • Code: <span class="code-chip">{{ m.handover.handover_code }}</span></span>
+      <a class="btn btn-success btn-sm" href="{{ url_for('item_return') }}">Go to Handover</a>
+    </div>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% endblock %}
+

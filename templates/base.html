@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %} — AI/ML Campus Recovery</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="appSidebar">
+    <div class="brand">
+      <div class="brand-logo">🎓</div>
+      <div>
+        <div class="brand-title">{{ app_name }}</div>
+        <div class="brand-sub">AI/ML Campus Recovery</div>
+      </div>
+    </div>
+
+    {% if current_user %}
+    <div class="user-box">
+      <div class="user-name">{{ current_user.full_name }}</div>
+      <div class="user-meta">
+        {{ 'Administrator' if current_user.role == 'ADMIN' else 'Student' }} • {{ current_user.email }}
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="nav-list">
+      <a class="nav-link {% if request.endpoint == 'home' %}active{% endif %}" href="{{ url_for('home') }}">
+        <span class="nav-left"><span>🏠</span> Home Dashboard</span>
+      </a>
+
+      {% if not current_user %}
+      <a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">
+        <span class="nav-left"><span>🔐</span> Student / Admin Login</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'register' %}active{% endif %}" href="{{ url_for('register') }}">
+        <span class="nav-left"><span>📝</span> Student Registration</span>
+      </a>
+      {% elif current_user.role == 'ADMIN' %}
+      <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+        <span class="nav-left"><span>📊</span> Admin Dashboard</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'admin_verification' %}active{% endif %}" href="{{ url_for('admin_verification') }}">
+        <span class="nav-left"><span>🛡️</span> Verification Panel</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'ai_matches' %}active{% endif %}" href="{{ url_for('ai_matches') }}">
+        <span class="nav-left"><span>🤖</span> AI Matching Results</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'item_return' %}active{% endif %}" href="{{ url_for('item_return') }}">
+        <span class="nav-left"><span>🤝</span> Item Return Confirm</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'report_lost' %}active{% endif %}" href="{{ url_for('report_lost') }}">
+        <span class="nav-left"><span>🔴</span> Report Lost Item</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'report_found' %}active{% endif %}" href="{{ url_for('report_found') }}">
+        <span class="nav-left"><span>🟢</span> Report Found Item</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'notifications' %}active{% endif %}" href="{{ url_for('notifications') }}">
+        <span class="nav-left"><span>🔔</span> Notifications</span>
+        {% if unread_count > 0 %}<span class="nav-count">{{ unread_count }}</span>{% endif %}
+      </a>
+      {% else %}
+      <a class="nav-link {% if request.endpoint == 'student_dashboard' %}active{% endif %}" href="{{ url_for('student_dashboard') }}">
+        <span class="nav-left"><span>🎓</span> Student Dashboard</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'report_lost' %}active{% endif %}" href="{{ url_for('report_lost') }}">
+        <span class="nav-left"><span>🔴</span> Report Lost Item</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'report_found' %}active{% endif %}" href="{{ url_for('report_found') }}">
+        <span class="nav-left"><span>🟢</span> Report Found Item</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'my_lost_reports' %}active{% endif %}" href="{{ url_for('my_lost_reports') }}">
+        <span class="nav-left"><span>📋</span> My Lost Reports</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'my_found_reports' %}active{% endif %}" href="{{ url_for('my_found_reports') }}">
+        <span class="nav-left"><span>📦</span> My Found Reports</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'ai_matches' %}active{% endif %}" href="{{ url_for('ai_matches') }}">
+        <span class="nav-left"><span>🤖</span> AI Matching Results</span>
+      </a>
+      <a class="nav-link {% if request.endpoint == 'notifications' %}active{% endif %}" href="{{ url_for('notifications') }}">
+        <span class="nav-left"><span>🔔</span> Notifications</span>
+        {% if unread_count > 0 %}<span class="nav-count">{{ unread_count }}</span>{% endif %}
+      </a>
+      {% endif %}
+
+      <a class="nav-link {% if request.endpoint == 'about' %}active{% endif %}" href="{{ url_for('about') }}">
+        <span class="nav-left"><span>ℹ️</span> About Project</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      {% if current_user %}
+      <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sidebar btn-block">🚪 Logout</button>
+      </form>
+      {% endif %}
+      <div class="db-pill">
+        Database: <strong>{{ db_info.backend }}</strong>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <div class="mobile-topbar">
+      <strong>🎓 {{ app_name }}</strong>
+      <button type="button" class="menu-btn" onclick="toggleSidebar()">☰ Menu</button>
+    </div>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+          <div class="alert alert-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}">
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" data-dismiss-alert aria-label="Close">×</button>
+          </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
+

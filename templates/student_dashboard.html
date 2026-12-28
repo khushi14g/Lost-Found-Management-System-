@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🎓 Welcome, {{ current_user.full_name }}</h1>
+  <p>Student ID: {{ current_user.student_id or 'N/A' }} • Department: {{ current_user.department or 'N/A' }}</p>
+</div>
+
+<div class="grid-4">
+  <div class="kpi-card">
+    <div class="kpi-label">My Lost Reports</div>
+    <div class="kpi-value">{{ stats.my_lost }}</div>
+    <div class="kpi-sub">Reported by you</div>
+  </div>
+  <div class="kpi-card teal">
+    <div class="kpi-label">My Found Reports</div>
+    <div class="kpi-value">{{ stats.my_found }}</div>
+    <div class="kpi-sub">Items you helped log</div>
+  </div>
+  <div class="kpi-card emerald">
+    <div class="kpi-label">Items Returned</div>
+    <div class="kpi-value">{{ stats.my_returned }}</div>
+    <div class="kpi-sub">Safely recovered</div>
+  </div>
+  <div class="kpi-card {% if stats.action_needed > 0 %}amber{% endif %}">
+    <div class="kpi-label">Unread Alerts</div>
+    <div class="kpi-value">{{ stats.unread_notifs }}</div>
+    <div class="kpi-sub">{{ stats.action_needed }} verification action(s)</div>
+  </div>
+</div>
+
+{% if stats.action_needed > 0 %}
+<div class="alert alert-warning" style="margin-top:1rem;">
+  <span>Admin requested extra verification for <strong>{{ stats.action_needed }}</strong> item(s). Open AI Matching Results to respond.</span>
+  <a class="btn btn-warning btn-sm" href="{{ url_for('ai_matches') }}">Respond Now</a>
+</div>
+{% endif %}
+
+<div class="grid-3" style="margin-top:1.1rem;">
+  <a class="btn btn-primary" href="{{ url_for('report_lost') }}">🔴 Report Lost Item</a>
+  <a class="btn btn-teal" href="{{ url_for('report_found') }}">🟢 Report Found Item</a>
+  <a class="btn btn-outline" href="{{ url_for('ai_matches') }}">🤖 View Match Updates</a>
+</div>
+
+<div class="grid-2" style="margin-top:1.25rem;">
+  <div class="card">
+    <h3>My Recent Lost Reports</h3>
+    {% if recent_lost %}
+      {% for item in recent_lost %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-bottom:1px solid #f1f5f9;">
+        <div><strong>#{{ item.id }} {{ item.item_name }}</strong><div class="meta-line">{{ item.lost_location }} • {{ item.lost_date }}</div></div>
+        <span class="badge {{ status_badge_class(item.status) }}">{{ status_label(item.status) }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta-line">No lost reports yet.</p>
+    {% endif %}
+
+    <h3 style="margin-top:1.25rem;">My Recent Found Reports</h3>
+    {% if recent_found %}
+      {% for item in recent_found %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0;border-bottom:1px solid #f1f5f9;">
+        <div><strong>#{{ item.id }} {{ item.item_name }}</strong><div class="meta-line">{{ item.found_location }} • {{ item.found_date }}</div></div>
+        <span class="badge {{ status_badge_class(item.status) }}">{{ status_label(item.status) }}</span>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta-line">No found reports yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Active Match Updates</h3>
+    {% if active_matches %}
+      {% for m in active_matches %}
+      <div style="padding:0.55rem 0;border-bottom:1px solid #f1f5f9;">
+        <div class="item-title-row">
+          <strong>Match #{{ m.id }}</strong> — {{ m.lost_item.item_name }}
+          <span class="badge {{ status_badge_class(m.status) }}">{{ status_label(m.status) }}</span>
+        </div>
+        {% if m.status == 'APPROVED' and m.handover %}
+        <div class="meta-line">
+          Handover at <strong>{{ m.handover.handover_location }}</strong>
+          {% if m.handover.scheduled_date %} • {{ m.handover.scheduled_date }}{% endif %}
+          {% if m.handover.scheduled_time_slot %} ({{ m.handover.scheduled_time_slot }}){% endif %}
+          • Code: <span class="code-chip">{{ m.handover.handover_code }}</span>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta-line">No Admin-shared match updates yet. You will be alerted after Admin review.</p>
+    {% endif %}
+
+    <h3 style="margin-top:1.25rem;">Recent Notifications</h3>
+    {% if recent_notifs %}
+      {% for n in recent_notifs %}
+      <div style="padding:0.4rem 0;border-bottom:1px solid #f1f5f9;font-size:0.88rem;">
+        {{ '🔵' if not n.is_read else '⚪' }} <strong>{{ n.title }}</strong>
+        <div class="meta-line">{{ n.message[:110] }}{% if n.message|length > 110 %}...{% endif %}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta-line">No notifications yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

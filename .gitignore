@@ -1,0 +1,54 @@
+# ==========================================================
+# Git Ignore Rules
+# ==========================================================
+
+# Environment & secrets (CRITICAL: never push credentials!)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python cache & compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# User uploaded images (keep folder structure via .gitkeep)
+uploads/lost/*
+!uploads/lost/.gitkeep
+uploads/found/*
+!uploads/found/.gitkeep
+
+# Local SQLite database & user data (never push DB with accounts!)
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Logs & local mail outbox
+logs/*
+!logs/.gitkeep
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local ML models / caches (if downloaded later in Phase 10)
+ml_engine/models/*.h5
+ml_engine/models/*.keras
+ml_engine/models/*.pt
+
+# IDE / OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+

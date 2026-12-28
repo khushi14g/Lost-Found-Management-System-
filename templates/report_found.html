@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Report Found Item{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🟢 Report Found Item</h1>
+  <p>Thank you for helping a fellow student! Every submission is matched automatically against open Lost reports.</p>
+</div>
+
+<div class="card">
+  <form method="POST" action="{{ url_for('report_found') }}" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="item_name">Item Name *</label>
+        <input class="input" id="item_name" name="item_name" required
+               value="{{ form_data.get('item_name', '') }}" placeholder="e.g., Blue Insulated Steel Bottle">
+      </div>
+      <div class="form-group">
+        <label for="category">Category *</label>
+        <select id="category" name="category" required>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="brand">Brand (if visible)</label>
+        <input class="input" id="brand" name="brand"
+               value="{{ form_data.get('brand', '') }}" placeholder="e.g., Milton, Wildcraft, Apple">
+      </div>
+      <div class="form-group">
+        <label for="colour">Colour</label>
+        <input class="input" id="colour" name="colour"
+               value="{{ form_data.get('colour', '') }}" placeholder="e.g., Blue, Black, Brown">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="found_location">Found Location *</label>
+        <select id="found_location" name="found_location" required>
+          {% for loc in locations %}
+          <option value="{{ loc }}" {% if form_data.get('found_location') == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="found_date">Date Found *</label>
+        <input class="input" id="found_date" name="found_date" type="date" required
+               max="{{ today_iso }}" value="{{ form_data.get('found_date', today_iso) }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="current_custody">Where is the item currently kept?</label>
+      <select id="current_custody" name="current_custody">
+        {% for opt in custody_options %}
+        <option value="{{ opt }}" {% if form_data.get('current_custody') == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="description">Visible Description *</label>
+      <textarea id="description" name="description" required minlength="10"
+                placeholder="Describe visible traits (avoid posting sensitive contents like full ID numbers).">{{ form_data.get('description', '') }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="item_image">Upload Found Item Image (Recommended, JPG / PNG / WEBP)</label>
+      <input class="input" id="item_image" name="item_image" type="file"
+             accept=".jpg,.jpeg,.png,.webp" data-image-preview="foundPreviewBox">
+      <div class="preview-box" id="foundPreviewBox">
+        <p class="help-text">Live Image Preview:</p>
+        <img alt="Found item preview">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-teal btn-block">Submit Found Report &amp; Run AI Matching</button>
+  </form>
+</div>
+{% endblock %}
+

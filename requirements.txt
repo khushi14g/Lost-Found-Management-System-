@@ -1,0 +1,32 @@
+# ==========================================================
+# Smart Campus Lost & Found Management System (AI/ML)
+# Python Dependencies
+# ==========================================================
+
+# --- Frontend & Web UI (Flask Primary + Optional Streamlit) ---
+Flask>=3.0.0
+streamlit>=1.36.0
+Pillow>=10.3.0
+
+# --- Database & ORM (Phase 3) ---
+SQLAlchemy>=2.0.30
+PyMySQL>=1.1.1
+cryptography>=42.0.0          # Required by PyMySQL for MySQL 8 caching_sha2_password
+python-dotenv>=1.0.1
+
+# --- Security & Authentication (Phase 4) ---
+bcrypt>=4.1.3
+
+# --- Data Handling & Classic ML / NLP (Phase 7) ---
+numpy>=1.26.4
+pandas>=2.2.2
+scikit-learn>=1.5.0
+
+# --- Image Processing & Deep Learning (Phase 10 - Future Phase) ---
+# Uncomment these when starting Phase 10 to keep initial setup lightweight:
+# opencv-python-headless>=4.10.0
+# tensorflow>=2.16.1
+
+# --- Testing (All Phases) ---
+pytest>=8.2.0
+

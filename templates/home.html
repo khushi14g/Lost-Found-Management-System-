@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Home Dashboard{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Smart Campus Lost &amp; Found System</h1>
+  <p>
+    An AI/ML-powered campus recovery platform combining TF-IDF Cosine Similarity and visual
+    embeddings with mandatory Admin verification and privacy-first handover workflows.
+  </p>
+  <div class="hero-actions">
+    {% if not current_user %}
+      <a class="btn btn-hero-light" href="{{ url_for('login') }}">🔐 Login (Student / Admin)</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('register') }}">📝 Register as Student</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('about') }}">ℹ️ How It Works</a>
+    {% elif current_user.role == 'ADMIN' %}
+      <a class="btn btn-hero-light" href="{{ url_for('admin_dashboard') }}">📊 Admin Dashboard</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('admin_verification') }}">🛡️ Review Pending Matches</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('item_return') }}">🤝 Confirm Returns</a>
+    {% else %}
+      <a class="btn btn-hero-light" href="{{ url_for('report_lost') }}">🔴 Report Lost Item</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('report_found') }}">🟢 Report Found Item</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('student_dashboard') }}">🎓 My Dashboard</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid-4">
+  <div class="kpi-card">
+    <div class="kpi-label">Lost Reports</div>
+    <div class="kpi-value">{{ stats.total_lost }}</div>
+    <div class="kpi-sub">Logged in campus database</div>
+  </div>
+  <div class="kpi-card teal">
+    <div class="kpi-label">Found Reports</div>
+    <div class="kpi-value">{{ stats.total_found }}</div>
+    <div class="kpi-sub">Safely stored &amp; tracked</div>
+  </div>
+  <div class="kpi-card emerald">
+    <div class="kpi-label">Items Returned</div>
+    <div class="kpi-value">{{ stats.returned }}</div>
+    <div class="kpi-sub">{{ stats.recovery_rate }}% recovery rate</div>
+  </div>
+  <div class="kpi-card amber">
+    <div class="kpi-label">Active Students</div>
+    <div class="kpi-value">{{ stats.total_students }}</div>
+    <div class="kpi-sub">Registered campus accounts</div>
+  </div>
+</div>
+
+<h2 class="section-title">How Our Safe AI Recovery Workflow Works</h2>
+<div class="grid-4">
+  <div class="card">
+    <h4 style="color:#1e3a8a;margin-bottom:0.4rem;">1. Report</h4>
+    <p class="meta-line" style="font-size:0.88rem;">
+      Students securely report lost or found belongings with details, location, date, private clue, and optional photo.
+    </p>
+  </div>
+  <div class="card">
+    <h4 style="color:#1e3a8a;margin-bottom:0.4rem;">2. AI Match</h4>
+    <p class="meta-line" style="font-size:0.88rem;">
+      Every new report is automatically compared with opposite reports using weighted TF-IDF + visual similarity.
+    </p>
+  </div>
+  <div class="card">
+    <h4 style="color:#1e3a8a;margin-bottom:0.4rem;">3. Admin Verify</h4>
+    <p class="meta-line" style="font-size:0.88rem;">
+      Similarity scores NEVER prove ownership. An Admin reviews clues and approves before alerting students.
+    </p>
+  </div>
+  <div class="card">
+    <h4 style="color:#1e3a8a;margin-bottom:0.4rem;">4. Safe Handover</h4>
+    <p class="meta-line" style="font-size:0.88rem;">
+      After approval, a 6-character handover code verifies safe return and updates both reports to RETURNED.
+    </p>
+  </div>
+</div>
+
+<div class="alert alert-info" style="display:block;">
+  <strong>Privacy &amp; Security:</strong> Personal contact info and secret ownership clues are never exposed publicly.<br>
+  <strong>Image Matching Engine:</strong> {{ img_info.label }}<br>
+  <strong>MobileNetV2 Active:</strong> {{ 'YES — Pretrained weights loaded' if img_info.mobilenet_active else 'NO — Using real OpenCV visual embeddings until ImageNet weights are cached' }}
+</div>
+{% endblock %}
+

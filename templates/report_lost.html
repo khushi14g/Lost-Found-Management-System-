@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Report Lost Item{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🔴 Report Lost Item</h1>
+  <p>Our AI/ML engine will automatically compare your report against all existing Found reports and notify the Admin.</p>
+</div>
+
+<div class="card">
+  <form method="POST" action="{{ url_for('report_lost') }}" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="item_name">Item Name *</label>
+        <input class="input" id="item_name" name="item_name" required
+               value="{{ form_data.get('item_name', '') }}" placeholder="e.g., Milton Steel Water Bottle">
+      </div>
+      <div class="form-group">
+        <label for="category">Category *</label>
+        <select id="category" name="category" required>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="brand">Brand</label>
+        <input class="input" id="brand" name="brand"
+               value="{{ form_data.get('brand', '') }}" placeholder="e.g., Milton, Wildcraft, Apple">
+      </div>
+      <div class="form-group">
+        <label for="colour">Colour</label>
+        <input class="input" id="colour" name="colour"
+               value="{{ form_data.get('colour', '') }}" placeholder="e.g., Navy Blue, Matte Black">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="lost_location">Lost Location *</label>
+        <select id="lost_location" name="lost_location" required>
+          {% for loc in locations %}
+          <option value="{{ loc }}" {% if form_data.get('lost_location') == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="lost_date">Date Lost *</label>
+        <input class="input" id="lost_date" name="lost_date" type="date" required
+               max="{{ today_iso }}" value="{{ form_data.get('lost_date', today_iso) }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="description">Detailed Description *</label>
+      <textarea id="description" name="description" required minlength="10"
+                placeholder="Describe shape, scratches, stickers, model number, size, or distinctive marks...">{{ form_data.get('description', '') }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="secret_verification_clue">Private Ownership Verification Clue (Optional — Hidden from other students)</label>
+      <input class="input" id="secret_verification_clue" name="secret_verification_clue"
+             value="{{ form_data.get('secret_verification_clue', '') }}"
+             placeholder="e.g., Initials scratched on bottom, yellow sticker under cap, notebook inside pocket...">
+      <div class="help-text">Only YOU and the Campus Admin can view this clue during ownership verification.</div>
+    </div>
+
+    <div class="form-group">
+      <label for="item_image">Upload Item Image (Optional, JPG / PNG / WEBP)</label>
+      <input class="input" id="item_image" name="item_image" type="file"
+             accept=".jpg,.jpeg,.png,.webp" data-image-preview="lostPreviewBox">
+      <div class="preview-box" id="lostPreviewBox">
+        <p class="help-text">Live Image Preview:</p>
+        <img alt="Lost item preview">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Submit Lost Report &amp; Run AI Matching</button>
+  </form>
+</div>
+{% endblock %}
+

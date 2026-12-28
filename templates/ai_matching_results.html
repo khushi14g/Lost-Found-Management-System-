@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}AI Matching Results{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🤖 AI Matching Results</h1>
+  <p>Image Matching Backend: <strong>{{ img_info.label }}</strong></p>
+</div>
+
+{% if is_admin %}
+<div class="card">
+  <div class="grid-2" style="align-items:end;">
+    <form method="GET" action="{{ url_for('ai_matches') }}" style="display:flex;gap:0.7rem;align-items:end;flex-wrap:wrap;">
+      <div class="form-group" style="margin:0;min-width:170px;">
+        <label>Status</label>
+        <select name="status">
+          <option value="ALL">All Statuses</option>
+          {% for st in statuses %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ status_label(st) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;width:130px;">
+        <label>Min Score (%)</label>
+        <input class="input" type="number" name="min_pct" min="0" max="100" value="{{ min_pct }}">
+      </div>
+      <button type="submit" class="btn btn-primary">Apply Filter</button>
+    </form>
+
+    <form method="POST" action="{{ url_for('rematch_all') }}" style="display:flex;gap:0.7rem;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="min_pct" value="{{ min_pct }}">
+      <label style="display:flex;align-items:center;gap:0.4rem;margin:0;font-weight:600;">
+        <input type="checkbox" name="use_images" value="1" checked> Include Images
+      </label>
+      <button type="submit" class="btn btn-teal">🔄 Re-run AI Matching</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-info" style="display:block;">
+  For privacy and fairness, potential AI matches are reviewed by the Campus Admin first.
+  Matches appear here only when Admin requests additional verification or approves handover.
+</div>
+{% endif %}
+
+{% if not matches %}
+<div class="card empty-state">
+  <p>{{ 'No matches match the current filter.' if is_admin else 'No Admin-shared match updates yet. You will receive a notification after Admin review.' }}</p>
+</div>
+{% else %}
+  {% for m in matches %}
+    {% include "_match_card.html" %}
+
+    {% if not is_admin and m.status in ['APPROVED', 'HANDOVER_COMPLETED'] and m.handover %}
+    <div class="card" style="margin-top:-0.5rem;border-left:4px solid #059669;">
+      <div class="item-title-row">
+        <strong>🤝 Handover Approved</strong>
+        <span class="badge {% if m.handover.schedule_status == 'CONFIRMED' %}badge-green{% elif m.handover.schedule_status == 'RESCHEDULE_REQUESTED' %}badge-red{% else %}badge-amber{% endif %}">
+          {{ m.handover.schedule_status.replace('_', ' ')|title }}
+        </span>
+      </div>
+      <div class="meta-line">
+        📍 Location: <strong>{{ m.handover.handover_location }}</strong>
+        {% if m.handover.scheduled_date %} • 📅 Date: <strong>{{ m.handover.scheduled_date }}</strong>{% endif %}
+        {% if m.handover.scheduled_time_slot %} • ⏰ Time: <strong>{{ m.handover.scheduled_time_slot }}</strong>{% endif %}
+      </div>
+      <div class="meta-line" style="margin-top:0.35rem;">
+        Verification Code: <span class="code-chip">{{ m.handover.handover_code }}</span>
+        &nbsp;|&nbsp; Owner: <strong>{{ m.handover.owner_availability }}</strong>
+        • Finder: <strong>{{ m.handover.finder_availability }}</strong>
+      </div>
+
+      {% if m.handover.reschedule_note %}
+      <div class="clue-box">🗓️ Note: {{ m.handover.reschedule_note }}</div>
+      {% endif %}
+
+      {% if m.status == 'APPROVED' %}
+      <div class="grid-2" style="margin-top:0.85rem;align-items:start;">
+        <form method="POST" action="{{ url_for('respond_handover_schedule', match_id=m.id) }}">
+          <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="availability" value="AVAILABLE">
+          <button type="submit" class="btn btn-success btn-block">✅ I'm Free at This Timing</button>
+        </form>
+
+        <details class="expander" style="margin:0;">
+          <summary>⏰ Not Free? Request Reschedule</summary>
+          <form method="POST" action="{{ url_for('respond_handover_schedule', match_id=m.id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="availability" value="NOT_FREE">
+            <div class="form-group">
+              <label>Your Preferred Date/Time &amp; Reason *</label>
+              <textarea name="preferred_note" required minlength="5"
+                        placeholder="e.g., Lab exam at 2 PM — free tomorrow between 11 AM and 12 PM."></textarea>
+            </div>
+            <button type="submit" class="btn btn-warning btn-sm btn-block">Send Reschedule Request to Admin</button>
+          </form>
+        </details>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% set hist = histories.get(m.id, []) %}
+    {% if hist %}
+    <div class="card" style="margin-top:-0.5rem;">
+      <details class="expander" style="margin:0;border:none;padding:0;background:transparent;">
+        <summary>📜 Verification History — Match #{{ m.id }} ({{ hist|length }} entries)</summary>
+        <ul class="clean-list">
+          {% for h in hist %}
+          <li><strong>{{ h.created_at|fmt_dt }} [{{ h.decision }}]</strong> ({{ h.actor_name }}): {{ h.notes }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    </div>
+    {% endif %}
+
+    {% if not is_admin and m.status == 'NEEDS_MORE_INFO' and m.lost_item.user_id == current_user.id %}
+    <div class="card" style="margin-top:-0.5rem;border-left:4px solid #d97706;">
+      <h4 style="color:#92400e;">❓ Respond to Admin's Verification Request</h4>
+      <form method="POST" action="{{ url_for('respond_verification', match_id=m.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <textarea name="response_text" required minlength="5"
+                    placeholder="Provide ownership proof (markings, contents, stickers, serial digits)..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-warning">Submit Verification Response</button>
+      </form>
+    </div>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% endblock %}
+

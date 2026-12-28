@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}My Lost Reports{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📋 My Lost Reports</h1>
+  <p>Search, filter, and track the status of items you reported lost.</p>
+</div>
+
+<div class="card">
+  <form method="GET" action="{{ url_for('my_lost_reports') }}" class="filter-bar">
+    <div class="form-group" style="margin:0;">
+      <label>Search</label>
+      <input class="input" name="search" value="{{ filters.search }}" placeholder="Name, brand, colour, location...">
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label>Category</label>
+      <select name="category">
+        <option value="ALL">All Categories</option>
+        {% for cat in categories %}
+        <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group" style="margin:0;">
+      <label>Status</label>
+      <select name="status">
+        <option value="ALL">All Statuses</option>
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ status_label(st) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filter</button>
+  </form>
+</div>
+
+{% if not items %}
+<div class="card empty-state">
+  <p>No lost reports match your current filter.</p>
+  <a class="btn btn-primary" href="{{ url_for('report_lost') }}">➕ Report a Lost Item</a>
+</div>
+{% else %}
+<p class="meta-line">Showing <strong>{{ items|length }}</strong> report(s)</p>
+{% for item in items %}
+<div class="card">
+  <div class="item-card">
+    <div>
+      {% if item.image_path %}
+        <img class="item-thumb" src="/{{ item.image_path }}" alt="{{ item.item_name }}">
+      {% else %}
+        <div class="item-thumb-placeholder">📷 No image uploaded</div>
+      {% endif %}
+    </div>
+    <div>
+      <div class="item-title-row">
+        <h3 class="item-title">#{{ item.id }} — {{ item.item_name }}</h3>
+        <span class="badge {{ status_badge_class(item.status) }}">{{ status_label(item.status) }}</span>
+      </div>
+      <div class="meta-line">Category: {{ item.category }} • Brand: {{ item.brand or 'N/A' }} • Colour: {{ item.colour or 'N/A' }}</div>
+      <p style="margin:0.5rem 0;">{{ item.description }}</p>
+      <div class="meta-line">📍 Lost Location: <strong>{{ item.lost_location }}</strong> &nbsp;|&nbsp; 📅 Lost Date: <strong>{{ item.lost_date }}</strong></div>
+      {% if item.secret_verification_clue %}
+      <div class="clue-box">🔒 <strong>Your private clue:</strong> {{ item.secret_verification_clue }}</div>
+      {% endif %}
+      {% if item.status not in ['RETURNED', 'CLOSED'] %}
+      <form method="POST" action="{{ url_for('close_lost', item_id=item.id) }}" style="margin-top:0.75rem;">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline btn-sm">Close Report</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
+

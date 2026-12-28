@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>🔔 Notifications</h1>
+  <p>Persistent in-app alerts stored in the database.</p>
+</div>
+
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+  <div style="display:flex;gap:0.5rem;">
+    <a class="btn btn-sm {{ 'btn-primary' if not unread_only else 'btn-outline' }}" href="{{ url_for('notifications') }}">All Alerts</a>
+    <a class="btn btn-sm {{ 'btn-primary' if unread_only else 'btn-outline' }}" href="{{ url_for('notifications', unread=1) }}">Unread Only</a>
+  </div>
+  <form method="POST" action="{{ url_for('mark_all_notifications_read') }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-teal btn-sm">✓ Mark All Read</button>
+  </form>
+</div>
+
+{% if not notifications %}
+<div class="card empty-state"><p>No notifications to display.</p></div>
+{% else %}
+  {% for n in notifications %}
+  <div class="card" style="border-left:4px solid {{ '#2563eb' if not n.is_read else '#cbd5e1' }};">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:1rem;">
+      <div>
+        <div class="item-title-row">
+          <span class="badge {{ 'badge-blue' if not n.is_read else 'badge-slate' }}">{{ 'NEW' if not n.is_read else 'Read' }}</span>
+          <strong>{{ n.title }}</strong>
+          <span class="meta-line">{{ n.created_at|fmt_dt }}</span>
+        </div>
+        <p style="margin:0.35rem 0;">{{ n.message }}</p>
+        {% if n.match_id %}
+        <div class="meta-line">Related Match ID: #{{ n.match_id }} • Type: {{ n.notification_type }}</div>
+        {% endif %}
+      </div>
+      {% if not n.is_read %}
+      <form method="POST" action="{{ url_for('mark_notification_read', notif_id=n.id) }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline btn-sm">Mark Read</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
+

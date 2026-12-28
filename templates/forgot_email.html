@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Forgot Email{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>📧 Recover Registered Email</h1>
+  <p>Verify your identity using your Student ID, Full Name, and registered phone number.</p>
+</div>
+
+<div class="grid-form-split">
+  <div class="card">
+    {% if masked_email %}
+    <div class="alert alert-success" style="display:block;">
+      <strong>Account Verified</strong><br>
+      Your registered email address is: <span class="code-chip">{{ masked_email }}</span>
+      <div style="margin-top:0.75rem;display:flex;gap:0.6rem;flex-wrap:wrap;">
+        <a class="btn btn-success btn-sm" href="{{ url_for('login') }}">Continue to Login</a>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('forgot_password') }}">Reset Password</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('forgot_email') }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="full_name">Registered Full Name *</label>
+        <input class="input" id="full_name" name="full_name" required
+               value="{{ full_name_val }}" placeholder="e.g., Aarav Sharma">
+      </div>
+
+      <div class="form-group">
+        <label for="student_id">Student ID / Roll Number *</label>
+        <input class="input" id="student_id" name="student_id" required
+               value="{{ student_id_val }}" placeholder="e.g., CS202401">
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Registered Phone Number</label>
+        <input class="input" id="phone" name="phone"
+               value="{{ phone_val }}" placeholder="e.g., +91-9876543210">
+        <div class="help-text">Required if a phone number is saved on your account.</div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Verify &amp; Find My Email</button>
+    </form>
+
+    <div style="margin-top:0.85rem;display:flex;gap:0.6rem;">
+      <a class="btn btn-outline btn-block" href="{{ url_for('login') }}">← Back to Login</a>
+      <a class="btn btn-outline btn-block" href="{{ url_for('forgot_password') }}">Forgot Password?</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:#1e3a8a;">Security &amp; Privacy</h3>
+    <ul class="clean-list">
+      <li>Requires <strong>Full Name + Student ID</strong> (plus Phone if saved) before revealing any hint.</li>
+      <li>Email addresses are always shown <strong>partially masked</strong> (e.g., <code>aa***@campus.edu</code>).</li>
+      <li>Still stuck? Visit the Campus Admin desk with your college ID card.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
